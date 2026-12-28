@@ -5,13 +5,9 @@ set -euo pipefail
 [[ "$BOX_FOLDER_ID" =~ ^[0-9]+$ ]] || exit 1
 org="${FLY_ORG:?Set the authorized Fly organization}"
 sprite=deadline-guardian
-# A single dedicated Sprite. Do not allocate other resources or enable paid billing.
-if ! fly sprites info -o "$org" "$sprite" >/dev/null 2>&1; then
-  fly sprites create -o "$org" "$sprite" --max-cpus 1 --max-ram-gb 1 --idle-timeout 30s --no-start --skip-console
-fi
-# Leave the Sprite stopped if its monthly spend cap cannot be set.
-fly sprites spend-limit set -o "$org" -s "$sprite" 0.40
-fly sprites config update -o "$org" -s "$sprite" --url-auth sprite
+# The account owner has created precisely this Sprite, kept it private,
+# and set a $0.40 monthly spend cap through the dashboard before dispatch.
+# This workflow never provisions additional infrastructure or changes billing.
 tar --exclude=__pycache__ -czf /tmp/deadline-guardian.tar.gz guardian.py static demo tests
 fly sprites file push -o "$org" -s "$sprite" /tmp/deadline-guardian.tar.gz /tmp/deadline-guardian.tar.gz
 fly sprites exec -o "$org" -s "$sprite" --timeout 90s -- sh -lc 'mkdir -p /home/sprite/deadline-guardian && tar -xzf /tmp/deadline-guardian.tar.gz -C /home/sprite/deadline-guardian && cd /home/sprite/deadline-guardian && python3 -m unittest discover -s tests -v'
@@ -20,6 +16,5 @@ fly sprites exec -o "$org" -s "$sprite" --timeout 30s -- sh -lc 'cd /home/sprite
 fly sprites services register -o "$org" -s "$sprite" http --port 8080 -- python3 /home/sprite/deadline-guardian/guardian.py serve --host 0.0.0.0 --state /home/sprite/deadline-guardian/state.json --port 8080
 # Validate the locally served state before allowing public access.
 fly sprites exec -o "$org" -s "$sprite" --timeout 30s -- sh -lc 'for i in 1 2 3 4 5; do if curl -fsS http://127.0.0.1:8080/api/state >/tmp/deadline-guardian-health.json; then python3 -c "import json; s=json.load(open(\"/tmp/deadline-guardian-health.json\")); assert s[\"mode\"]==\"box_demo\" and s[\"scanned_files\"]==3"; exit $?; fi; sleep 1; done; exit 1'
-fly sprites config update -o "$org" -s "$sprite" --url-auth public
+echo "Synthetic integration and private HTTP health checks passed; publish via the authorized dashboard after review."
 fly sprites url -o "$org" -s "$sprite"
-fly sprites spend-limit -o "$org" -s "$sprite"

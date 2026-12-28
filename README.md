@@ -24,7 +24,7 @@ The Box integration discovers the authorized connector via the Sprite's environm
 
 The public demonstration scan requires **all three Box documents to match the bundled synthetic fixtures exactly**, with no skipped files. It refuses to serve a private scan by default. No private files, API secrets or real customer data belong in the demo.
 
-For your own reproduction, make a dedicated Box demo folder containing the bundled files, authorize the Box connector for the intended Sprite, and use a short-lived narrowly scoped Sprites token. The manually dispatched workflow needs repository secrets `SPRITE_TOKEN`, `FLY_ORG` and `BOX_FOLDER_ID`. It tests the code, provisions one private Sprite with auto-idle and a monthly spend cap, checks the real synthetic Box state, registers the service, then publishes the demo URL only after the safety checks pass. Review the provider's available credits and pricing before running it; do not use real personal documents for public demos.
+For your own reproduction, make a dedicated Box demo folder containing the bundled files, authorize the Box connector for the intended Sprite, and use a short-lived narrowly scoped Sprites token. The manually dispatched workflow needs repository secrets `SPRITE_TOKEN`, `FLY_ORG` and `BOX_FOLDER_ID`. First create exactly one private Sprite with auto-idle and a monthly spend cap through authorized Fly account tools. The workflow tests the code, checks the real synthetic Box state, registers the service and verifies its private HTTP response; the owner can publish the demo URL in the dashboard only after the safety checks pass. Review the provider's available credits and pricing before running it; do not use real personal documents for public demos.
 
 ## Limitations and AI disclosure
 
