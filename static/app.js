@@ -1,0 +1,14 @@
+'use strict';
+let state=null;
+const $=id=>document.getElementById(id);
+function make(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function show(id,children){const e=$(id);e.replaceChildren(...children)}
+function task(t){const d=make('details','task'+(t.completed?' complete':''));const s=make('summary');const title=make('div','task-title',t.title);const meta=make('div','task-meta',t.date+' · '+t.minutes+'m'+(t.estimate_assumed?'*':''));meta.append(make('span','chip '+(t.conflict?'conflict':t.status),t.completed?'Done':t.conflict?'Verify':t.status==='today'?'Today':t.status==='overdue'?'Overdue':t.days+'d'));s.append(title,meta);d.append(s);
+for(const e of t.evidence){const src=make('div','source');src.append(make('strong','',e.file+' · line '+e.line));src.append(make('span','',e.quote));d.append(src)}return d}
+function renderAll(){const f=$('filter').value;const list=state.tasks.filter(t=>f==='all'||f==='conflict'&&t.conflict||f==='overdue'&&t.days<0||f==='soon'&&t.days>=0&&t.days<=3);show('all',list.length?list.map(task):[make('div','empty','No matching obligations.')])}
+function render(){const s=state;const mode={demo:'Synthetic local demo',box_demo:'Box-connected synthetic demo',box_private:'Private Box scan'}[s.mode]||'Unknown';
+$('source').textContent=mode;$('date').textContent='As of '+s.as_of+' · '+s.scanned_files+' source files · * Estimated duration';
+show('metrics',[['Open obligations',s.summary.open],['Overdue',s.summary.overdue],['Due within 3 days',s.summary.due_soon],['Needs verification',s.summary.needs_review]].map(([label,v])=>{const x=make('div','metric');x.append(make('b','',v),make('span','',label));return x}));$('budget').textContent=s.planned_minutes+' / '+s.capacity_minutes+' min';
+const lookup=new Map(s.tasks.map(t=>[t.id,t]));show('focus',s.focus.length?s.focus.map(id=>task(lookup.get(id))):[make('div','empty','Your focus list is clear.')]);show('overflow',s.deferred.length?[make('div','notice',s.deferred.length+' near-term item(s) exceed remaining capacity. Review and reschedule or adjust the time budget.')]:[]);show('review',s.review.length?s.review.map(r=>{const x=make('div','review');x.append(make('b','',r.reason),make('div','source',r.evidence.file+': '+r.evidence.quote));return x}):[make('div','empty','No contradictions found.')]);renderAll()}
+async function load(){try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error('Unable to load private state');state=await r.json();render()}catch(e){$('source').textContent='Scan unavailable';$('date').textContent='Could not load agent state. Check the local scan and privacy settings.'}}
+$('refresh').addEventListener('click',load);$('filter').addEventListener('change',()=>state&&renderAll());load();

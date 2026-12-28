@@ -1,0 +1,5 @@
+Synthetic calendar notes
+- Submit studio booking due 2026-12-30; estimate 30m
+- Submit studio booking due 2027-01-02; estimate 30m
+- Deliver peer feedback due 2026-12-28; estimate 45m
+- [x] Submit onboarding form due 2026-12-24

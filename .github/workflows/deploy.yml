@@ -1,0 +1,30 @@
+name: Deploy synthetic Deadline Guardian
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deadline-guardian-sprite
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Local tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Install Fly CLI from official vendor
+        run: |
+          set -euo pipefail
+          curl -fsSL https://fly.io/install.sh | sh
+          echo "$HOME/.fly/bin" >> "$GITHUB_PATH"
+      - name: Deploy one credit-limited Sprite
+        env:
+          SPRITE_TOKEN: ${{ secrets.SPRITE_TOKEN }}
+          FLY_ORG: ${{ secrets.FLY_ORG }}
+          BOX_FOLDER_ID: ${{ secrets.BOX_FOLDER_ID }}
+          FLY_NO_PROMPT: 1
+        run: bash scripts/deploy-sprite.sh
